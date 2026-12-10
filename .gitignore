@@ -1,0 +1,17 @@
+# Environment variables & secrets
+.env
+.env.*
+
+# Downloaded CSV data
+data/
+
+# Python temporary bytecode cache
+__pycache__/
+*.py[cod]
+
+# Local virtual environments
+.venv/
+venv/
+
+# OS & editor files
+.DS_Store

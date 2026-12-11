@@ -57,4 +57,36 @@ VaR is estimated over **1-day** and **10-day** horizons (the Basel regulatory st
 ### 4. Historical Crisis Stress Testing (`src/stress_testing.py`)
 Tests model behavior across three historical crisis windows (**2008 Financial Crisis**, **2020 COVID Crash**, and **2022 Rate Shock**) in two ways:
 * **Pre-Crisis VaR Multiples:** Compares 1-day and 10-day 99% VaR estimated right before the crisis against the worst 1-day and 10-day losses during the crisis.
-* **In-Crisis Adaptation:** Tracks rolling 99% VaR breaches and peak crisis VaR inside each
+* **In-Crisis Adaptation:** Tracks rolling 99% VaR breaches and peak crisis VaR inside each shock window.
+
+![2008 GFC VaR Adaptation](reports/figures/stress_var_2008_growth.png)
+
+---
+
+## Limitations & Next Steps
+
+* **Blindness to Sudden Regime Shifts:** All four models rely solely on past ETF prices, leaving them unprepared on Day 1 of a sudden shock after a calm market. Adding forward-looking implied volatility (`VIX`, `MOVE`) or credit spreads (`HY OAS`) via **GARCH-X** or regime-switching models would give earlier warning.
+* **Tail Loss Size Beyond VaR:** VaR only estimates the loss threshold at a given confidence level, not the average loss once that threshold is crossed. Adding **Expected Shortfall (CVaR)** would align the backtest with Basel III / FRTB standards.
+* **No Trading Costs:** Daily constant-weight returns ignore bid-ask spreads, slippage, and taxes incurred when rebalancing during volatile markets.
+
+---
+
+## Repository Structure & Quickstart
+
+```text
+portfolio-var-stress-testing/
+├── src/
+│   ├── constants.py              # ETF tickers, portfolio weights, and crisis date windows
+│   ├── data_loader.py            # yfinance download, caching, and return calculation
+│   ├── inspect_data.py           # Exploratory price and return checks
+│   ├── var_models.py             # Historical, Parametric, GARCH(1,1)-t, and Monte Carlo VaR
+│   ├── run_var.py                # Point-in-time 1d & 10d VaR comparison script
+│   ├── backtesting.py            # Rolling backtest engine + Kupiec & Christoffersen tests
+│   ├── run_rolling_backtest.py   # 5-year out-of-sample backtest and plot script
+│   ├── stress_testing.py         # Pre-crisis VaR multiple and in-crisis breach evaluator
+│   └── run_stress_test.py        # Historical crisis stress-test script and charts
+├── reports/
+│   ├── figures/                  # Generated backtest, stress-test, and distribution plots
+│   └── stress_var_summary.csv    # Exported crisis stress-test metrics
+├── requirements.txt
+└── README.md

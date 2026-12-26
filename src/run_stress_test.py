@@ -78,6 +78,7 @@ def main() -> None:
                     "10d Loss Mult": f"{st['worst_10d_multiple']:.2f}x",
                     "Peak 1d VaR": f"{st['peak_1d_var']:.2%}",
                     "Breaches": f"{st['crisis_breaches']}/{res['trading_days']}",
+                    "Expected": f"{res['expected_breaches']:.2f}",
                 })
 
     summary_df = pd.DataFrame(rows)

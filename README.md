@@ -49,15 +49,15 @@ VaR is estimated over **1-day** and **10-day** horizons (the Basel regulatory st
 ### 3. Walk-Forward Rolling Backtest (`src/backtesting.py`)
 * **Setup:** 250-day rolling estimation window evaluated out-of-sample over **1,260 trading days (~5 years)** using daily constant-weight returns so weight drift does not distort model accuracy.
 * **Statistical Tests:**
-  * **Kupiec POF Test:** Checks whether the observed breach count matches the expected 1% or 5% tail rate.
-  * **Christoffersen Independence & Conditional Coverage Tests:** Checks whether VaR breaches happen independently over time rather than clustering during volatile weeks.
+  * **Kupiec POF Test:** Tests unconditional coverage (whether realized breach frequency matches the expected 1% or 5% tail rate: **63.0** expected breaches at 95% confidence and **12.6** expected breaches at 99% confidence over 1,260 trading days).
+  * **Christoffersen Independence & Conditional Coverage Tests:** Tests whether VaR breaches occur independently over time rather than clustering during volatile weeks.
 
 ![Growth 99% Rolling Backtest](reports/figures/backtest_growth_99.png)
 
 ### 4. Historical Crisis Stress Testing (`src/stress_testing.py`)
-Tests model behavior across three historical crisis windows (**2008 Financial Crisis**, **2020 COVID Crash**, and **2022 Rate Shock**) in two ways:
-* **Pre-Crisis VaR Multiples:** Compares 1-day and 10-day 99% VaR estimated right before the crisis against the worst 1-day and 10-day losses during the crisis.
-* **In-Crisis Adaptation:** Tracks rolling 99% VaR breaches and peak crisis VaR inside each shock window.
+Evaluates model behavior across three historical crisis windows (**2008 GFC**, **2020 COVID Crash**, and **2022 Inflation & Rate Shock**) along two dimensions:
+* **Pre-Crisis VaR Multiples:** Compares 1-day and 10-day 99% VaR estimated on the eve of the crisis against realized worst 1-day and 10-day crisis losses.
+* **In-Crisis Adaptation:** Tracks rolling 99% VaR breaches and peak crisis VaR inside each shock window (expected 99% VaR breaches: **1.30** over 130 trading days for 2008 GFC, **0.24** over 24 trading days for 2020 COVID Crash, and **1.98** over 198 trading days for 2022 Inflation & Rate Shock).
 
 ![2008 GFC VaR Adaptation](reports/figures/stress_var_2008_growth.png)
 
@@ -87,6 +87,7 @@ portfolio-var-stress-testing/
 │   └── run_stress_test.py        # Historical crisis stress-test script and charts
 ├── reports/
 │   ├── figures/                  # Generated backtest, stress-test, and distribution plots
+│   ├── backtest_summary.csv      # Exported rolling backtest metrics
 │   └── stress_var_summary.csv    # Exported crisis stress-test metrics
 ├── requirements.txt
 └── README.md

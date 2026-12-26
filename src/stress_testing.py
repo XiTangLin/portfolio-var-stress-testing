@@ -41,6 +41,9 @@ def evaluate_var_under_stress(
     if crisis_rets.empty:
         raise ValueError(f"No return data found between {start_date} and {end_date}")
 
+    trading_days = len(crisis_rets)
+    expected_breaches = round((1.0 - confidence) * trading_days, 2)
+
     port_daily = pd.Series(crisis_rets.to_numpy() @ w, index=crisis_rets.index)
     worst_1d_loss = float(-port_daily.min())
 
@@ -67,7 +70,7 @@ def evaluate_var_under_stress(
         combined_slice,
         weights,
         window=window,
-        test_days=len(crisis_rets),
+        test_days=trading_days,
         confidence_levels=(confidence,),
         n_sims=n_sims,
     )
@@ -89,7 +92,8 @@ def evaluate_var_under_stress(
         }
 
     return {
-        "trading_days": len(crisis_rets),
+        "trading_days": trading_days,
+        "expected_breaches": expected_breaches,
         "worst_1d_loss": worst_1d_loss,
         "worst_10d_loss": worst_10d_loss,
         "model_stats": model_stats,

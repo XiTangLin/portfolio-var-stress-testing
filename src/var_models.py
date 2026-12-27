@@ -10,6 +10,10 @@ def _align_weights(returns: pd.DataFrame, weights: dict[str, float]) -> np.ndarr
     w = np.array([weights[col] for col in returns.columns], dtype=float)
     if not np.isclose(w.sum(), 1.0):
         raise ValueError(f"Weights must sum to 1.0, got {w.sum():.4f}")
+    if returns.isna().any().any():
+        raise ValueError("Returns contain NaN values")
+    if (returns.to_numpy() <= -1.0).any():
+        raise ValueError("Returns must be > -1.0 (implies non-positive prices)")
     return w
 
 # Non-Parametric / Historical VaR

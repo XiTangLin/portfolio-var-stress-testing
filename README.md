@@ -2,7 +2,25 @@
 
 **Core Question:** *How accurately do standard Value-at-Risk models forecast multi-asset tail losses out-of-sample, and how fast do they adapt when historical crises break normal diversification?*
 
-Python scripts that evaluate **Historical Simulation**, **Static Parametric (Normal)**, **GARCH(1,1)-t**, and **Monte Carlo Simulation** across two multi-asset ETF portfolios—**Growth (70/30)** and **Conservative (25/75)**—from **2007 to 2026**.
+Python framework and FastAPI service that evaluate **Historical Simulation**, **Static Parametric (Normal)**, **GARCH(1,1)-t**, and **Monte Carlo Simulation** across two multi-asset ETF portfolios—**Growth (70/30)** and **Conservative (25/75)**—from **2007 to 2026**.
+
+> **Sign & Status Convention:** Losses are reported as positive values (e.g., `0.025` = 2.5% loss); a breach occurs when realized loss exceeds forecasted VaR. Status is **`PASS`** when Christoffersen Conditional Coverage **`p ≥ 0.05`**, and **`FAIL`** otherwise.
+
+### 5-Year Out-of-Sample Backtest Snapshot (1,260 trading days, 99% VaR)
+*Expected breaches: **12.6** (1.00% of 1,260 days). Full 95% and 99% metrics live in `reports/backtest_summary.csv` and are served at `GET /backtest`.*
+
+| Portfolio | Model | Breaches (Rate) | Kupiec *p* | Indep *p* | CondCov *p* | Status |
+| :--- | :--- | ---: | ---: | ---: | ---: | :--- |
+| Growth (70/30) | Historical | 24 (1.90%) | 0.004 | 0.478 | 0.013 | **FAIL** |
+| Growth (70/30) | Parametric | 29 (2.30%) | 0.000 | 0.174 | 0.000 | **FAIL** |
+| Growth (70/30) | GARCH(1,1)-t | **20 (1.59%)** | **0.054** | **0.323** | **0.095** | **PASS** |
+| Growth (70/30) | Monte Carlo | 30 (2.38%) | 0.000 | 0.197 | 0.000 | **FAIL** |
+| Conservative (25/75) | Historical | 20 (1.59%) | 0.054 | 0.038 | 0.018 | **FAIL** |
+| Conservative (25/75) | Parametric | 26 (2.06%) | 0.001 | 0.113 | 0.001 | **FAIL** |
+| Conservative (25/75) | GARCH(1,1)-t | **19 (1.51%)** | **0.092** | 0.031 | 0.023 | **FAIL** |
+| Conservative (25/75) | Monte Carlo | 29 (2.30%) | 0.000 | 0.029 | 0.000 | **FAIL** |
+
+**Key Takeaway:** On **Growth (70/30)**, equal-weighted 250-day models lag volatility shifts and fail 99% VaR coverage, leaving **GARCH(1,1)-t as the only passing model** (`CondCov p = 0.095`). On **Conservative (25/75)**, **every model fails**—even though GARCH and Historical have acceptable total breach counts (`Kupiec p ≥ 0.05`), they fail independence (`Indep p < 0.05`) due to **clustered bond and credit breaches**.
 
 ---
 
@@ -27,9 +45,9 @@ Python scripts that evaluate **Historical Simulation**, **Static Parametric (Nor
   * **Equities:** `SPY` (US Large-Cap), `IWM` (US Small-Cap)
   * **Corporate Credit:** `LQD` (Investment-Grade), `HYG` (High-Yield)
   * **Rates & Gold:** `IEF` (7–10 Year US Treasuries), `GLD` (Gold)
-* **Portfolios:**
-  * **Growth (70/30):** `45% SPY`, `25% IWM`, `10% LQD`, `10% HYG`, `5% IEF`, `5% GLD`
-  * **Conservative (25/75):** `15% SPY`, `10% IWM`, `25% LQD`, `10% HYG`, `30% IEF`, `10% GLD`
+* **Reference Portfolios (`src/constants.py`):**
+  * **Growth (70/30):** `40% SPY`, `20% IWM`, `10% LQD`, `10% HYG`, `10% IEF`, `10% GLD`
+  * **Conservative (25/75):** `15% SPY`, `10% IWM`, `25% LQD`, `5% HYG`, `30% IEF`, `15% GLD`
 
 ---
 
@@ -44,7 +62,7 @@ VaR is estimated over **1-day** and **10-day** horizons (the Basel regulatory st
 | **Historical Simulation** | Non-parametric empirical quantile over the trailing 250 days | Captures empirical skewness and fat tails without assuming a distribution | Suffers from a 250-day "ghost effect" when large shocks enter or drop out of the window |
 | **Static Parametric** | Variance-covariance normal quantile ($\mu - z_\alpha \sigma$) | Fast, closed-form baseline | Underestimates fat tails and ignores volatility clustering |
 | **GARCH(1,1)-t** | Conditional variance ($\sigma_t^2 = \omega + \alpha r_{t-1}^2 + \beta \sigma_{t-1}^2$) with Student-*t* innovations | Adapts quickly to volatility spikes and models heavy tails | Tightens quickly during long calm periods, increasing Day-1 shock multiples |
-| **Monte Carlo** | 10,000 correlated multivariate normal draws from trailing $\mu, \Sigma$ | Can be extended to non-linear instruments (e.g., options) | Produces nearly identical results to Parametric VaR under multivariate normality |
+| **Monte Carlo** | 10,000 correlated multivariate GBM draws from trailing $\mu, \Sigma$ (seeded for reproducibility) | Can be extended to non-linear instruments (e.g., options) | Produces nearly identical results to Parametric VaR under multivariate normality |
 
 ### 3. Walk-Forward Rolling Backtest (`src/backtesting.py`)
 * **Setup:** 250-day rolling estimation window evaluated out-of-sample over **1,260 trading days (~5 years)** using daily constant-weight returns so weight drift does not distort model accuracy.
@@ -66,7 +84,6 @@ Evaluates model behavior across three historical crisis windows (**2008 GFC**, *
 ## Limitations & Next Steps
 
 * **Blindness to Sudden Regime Shifts:** All four models rely solely on past ETF prices, leaving them unprepared on Day 1 of a sudden shock after a calm market. Adding forward-looking implied volatility (`VIX`, `MOVE`) or credit spreads (`HY OAS`) via **GARCH-X** or regime-switching models would give earlier warning.
-* **Tail Loss Size Beyond VaR:** VaR only estimates the loss threshold at a given confidence level, not the average loss once that threshold is crossed. Adding **Expected Shortfall (CVaR)** would align the backtest with Basel III / FRTB standards.
 * **No Trading Costs:** Daily constant-weight returns ignore bid-ask spreads, slippage, and taxes incurred when rebalancing during volatile markets.
 
 ---
@@ -75,6 +92,8 @@ Evaluates model behavior across three historical crisis windows (**2008 GFC**, *
 
 ```text
 portfolio-var-stress-testing/
+├── api/
+│   └── main.py                   # FastAPI wrapper (/health, /predict, /backtest)
 ├── src/
 │   ├── constants.py              # ETF tickers, portfolio weights, and crisis date windows
 │   ├── data_loader.py            # yfinance download, caching, and return calculation
@@ -85,6 +104,8 @@ portfolio-var-stress-testing/
 │   ├── run_rolling_backtest.py   # 5-year out-of-sample backtest and plot script
 │   ├── stress_testing.py         # Pre-crisis VaR multiple and in-crisis breach evaluator
 │   └── run_stress_test.py        # Historical crisis stress-test script and charts
+├── tests/
+│   └── test_var_api.py           # 16 pytest checks (data hygiene, math invariants, parity, API)
 ├── reports/
 │   ├── figures/                  # Generated backtest, stress-test, and distribution plots
 │   ├── backtest_summary.csv      # Exported rolling backtest metrics

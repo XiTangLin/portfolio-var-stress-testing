@@ -3,4 +3,7 @@ numpy>=1.26
 matplotlib>=3.8
 scipy>=1.11
 yfinance>=0.2.40
-arch>=7.0
+arch>=7.0fastapi==0.168.5
+httpx==0.29.0
+pytest==9.2.0
+uvicorn==0.58.0

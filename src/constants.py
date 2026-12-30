@@ -3,6 +3,7 @@ from pathlib import Path
 # Data Downloading
 DEFAULT_TICKERS: list[str] = ["SPY", "IWM", "LQD", "HYG", "IEF", "GLD"]
 DEFAULT_START_DATE: str = "2007-04-11"
+DEFAULT_END_DATE: str = "2026-12-30"
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CACHE_PATH = PROJECT_ROOT / "data" / "adjusted_closes.csv"

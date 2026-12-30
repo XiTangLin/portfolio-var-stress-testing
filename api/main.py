@@ -1,14 +1,16 @@
+import math
 import os
 import subprocess
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
+import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
-from src.constants import PORTFOLIOS  # falls back below if names differ
+from src.constants import PORTFOLIOS
 from src.var_models import (
     garch_var,
     historical_var,
@@ -80,8 +82,8 @@ class PredictRequest(BaseModel):
         if not v:
             raise ValueError("weights cannot be empty")
         total = sum(v.values())
-        if abs(total - 1.0) > 1e-4:
-            raise ValueError(f"Weights must sum to 1.0, got {total:.4f}")
+        if not math.isfinite(total) or abs(total - 1.0) > 1e-6:
+            raise ValueError(f"Weights must sum to 1.0 (tolerance 1e-6), got {total}")
         return v
 
 
@@ -124,22 +126,25 @@ def predict(req: PredictRequest):
     window = rets.tail(req.lookback_days)
     fn = MODEL_DISPATCH[req.model]
 
-    if req.model == "monte_carlo":
-        out = fn(
-            window,
-            req.weights,
-            confidence=req.confidence,
-            horizon=req.horizon,
-            seed=req.seed,
-        )
-    else:
-        # Note: GARCH refits per request on the trailing lookback window
-        out = fn(
-            window,
-            req.weights,
-            confidence=req.confidence,
-            horizon=req.horizon,
-        )
+    try:
+        if req.model == "monte_carlo":
+            out = fn(
+                window,
+                req.weights,
+                confidence=req.confidence,
+                horizon=req.horizon,
+                seed=req.seed,
+            )
+        else:
+            # Note: GARCH refits per request on the trailing lookback window
+            out = fn(
+                window,
+                req.weights,
+                confidence=req.confidence,
+                horizon=req.horizon,
+            )
+    except (ValueError, np.linalg.LinAlgError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     return PredictResponse(
         model=req.model,

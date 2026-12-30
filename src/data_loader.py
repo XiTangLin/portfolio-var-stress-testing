@@ -7,13 +7,13 @@ import pandas as pd
 import yfinance as yf
 
 # Get Constants
-from src.constants import DEFAULT_CACHE_PATH, DEFAULT_START_DATE, DEFAULT_TICKERS
+from src.constants import DEFAULT_CACHE_PATH, DEFAULT_START_DATE, DEFAULT_END_DATE, DEFAULT_TICKERS
 
 # Function to Get Data
 def fetch_adjusted_closes(
     tickers: Sequence[str] = DEFAULT_TICKERS,
     start_date: str = DEFAULT_START_DATE,
-    end_date: Optional[str] = None,
+    end_date: Optional[str] = DEFAULT_END_DATE,
     cache_path: Path | str = DEFAULT_CACHE_PATH,
     force_refresh: bool = False,
 ) -> pd.DataFrame:

@@ -58,12 +58,12 @@ Python (`3.14.2`) market-risk framework and FastAPI service benchmarking **Histo
 ---
 
 ### Core Limitations
-
-* **Data lineage (`yfinance`):** Uncontracted retail feed without an enterprise SLA; historical adjusted closes can rescale retroactively.
-* **Univariate GARCH aggregation:** Fitting portfolio-level returns masks dynamic cross-asset correlation breaks (e.g., 2022 stock–bond flip).
-* **Gaussian Monte Carlo & ES scope:** Cholesky GBM simulation uses static normal shocks (no fat tails or volatility clustering). `Hist ES` is printed in `run_var.py` and closed-form ES is implemented in `var_models.py`, but ES is not backtested or stress-tested.
-* **Linear, frictionless assumptions:** Excludes trading costs, liquidity shocks, and derivatives; equal-weighted 1,260-day baselines carry a window cliff effect as 2022 rolls off.
-* **No independent validation:** Developer-tested only; self-testing and AI reviews do not constitute independent validation or effective challenge under SR 26-2.
+- **Data lineage (`yfinance`):** Uncontracted retail feed without an enterprise SLA; historical adjusted closes can rescale retroactively.
+- **Univariate GARCH aggregation:** Fitting portfolio-level returns masks dynamic cross-asset correlation breaks (e.g., 2022 stock–bond flip). *Potential upgrade:* DCC-GARCH for dynamic linear correlations, or Copula-GARCH to capture tail dependence.
+- **Gaussian Monte Carlo & ES scope:** Cholesky GBM simulation uses static normal shocks (no fat tails or volatility clustering). *Potential upgrade:* GARCH-scaled Student-t Monte Carlo or Filtered Historical Simulation (FHS). Separately, Hist ES is printed in `run_var.py` and closed-form ES is implemented in `var_models.py`, but ES is not backtested or stress-tested.
+- **Linear, frictionless assumptions:** Excludes trading costs, liquidity shocks, and derivatives.
+- **Equal-weighted baseline (window cliff):** Equal-weighted 1,260-day baselines drop old shocks abruptly as 2022 rolls off. *Potential upgrade:* EWMA for parametric variance or Age-Weighted Historical Simulation (AWHS) for empirical quantiles.
+- **No independent validation:** Developer-tested only; self-testing and AI reviews do not constitute independent validation or effective challenge under SR 26-2.
 
 ---
 
